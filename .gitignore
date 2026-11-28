@@ -1,0 +1,32 @@
+# 機密：API 金鑰（絕對不可上傳）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+
+# 建置產物（可用 python build.py 重新產生）
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Cloudflare / Node
+.wrangler/
+node_modules/
+
+# 私人草稿與開發筆記
+投稿內容草稿.md
+CLAUDE.md
+
+# 系統 / 編輯器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/

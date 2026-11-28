@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拖延症拆彈器｜先拆一顆小炸彈就好</title>
+<meta name="description" content="輸入一件一直拖著沒做的事，AI 把它拆成荒謬又超小的 2 分鐘步驟，配上倒數計時，一根一根剪斷引線。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>">
+<style>
+:root{
+  --bg:#121418; --panel:#22252c; --panel2:#2b2f37; --line:#3a3f49; --ink:#f1f3f6; --muted:#9aa3b2;
+  --red:#ff3b30; --red-dim:#3a0f0d; --yellow:#ffd23f; --yellow-dark:#c99a00; --green:#4cd964;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse at top,#1d2028 0%,var(--bg) 60%) fixed;line-height:1.7;font-size:16px;min-height:100vh}
+button{font:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.hidden{display:none!important}
+
+/* header */
+header{padding:34px 0 26px;text-align:center;position:relative}
+.hazard{height:12px;background:repeating-linear-gradient(-45deg,var(--yellow) 0 16px,#16181c 16px 32px)}
+.logo{display:inline-flex;align-items:center;gap:12px}
+.logo .bomb{font-size:46px;line-height:1;display:inline-block;animation:sway 3s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+@keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+h1{margin:0;font-size:36px;letter-spacing:3px}
+.tag{margin:10px auto 0;color:var(--muted);font-size:17px;max-width:520px}
+.mute{position:fixed;top:14px;right:14px;z-index:20;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer}
+.mute:hover{border-color:var(--yellow)}
+
+/* cards & panels */
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+label.q{display:block;font-weight:800;font-size:20px;margin-bottom:10px}
+textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:18px;resize:vertical;background:#171a1f;color:var(--ink)}
+textarea:focus{outline:none;border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,210,63,.18)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.center{justify-content:center}
+.chips{margin:12px 0 4px}
+.chips span{color:var(--muted);font-size:14px}
+.chip{border:1px solid var(--line);background:#1a1d23;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--yellow);color:var(--yellow)}
+.levels{margin:20px 0 6px}
+.levels .lab{font-weight:700;margin-right:4px}
+.seg{display:inline-flex;background:#171a1f;border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:700}
+.seg button.on{background:var(--yellow);color:#231a00}
+.btn{border:0;border-radius:14px;padding:12px 22px;font-weight:800;cursor:pointer}
+.btn-main{background:var(--yellow);color:#231a00;font-size:20px;padding:14px 34px;box-shadow:0 5px 0 var(--yellow-dark)}
+.btn-main:active{transform:translateY(3px);box-shadow:0 2px 0 var(--yellow-dark)}
+.btn-main:disabled{opacity:.55;cursor:wait}
+.btn-cut{background:var(--red);color:#fff;font-size:22px;padding:16px 38px;box-shadow:0 5px 0 #a3201a}
+.btn-cut:active{transform:translateY(3px);box-shadow:0 2px 0 #a3201a}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:600}
+.btn-ghost:hover{border-color:var(--yellow)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{display:none;background:var(--red-dim);color:#ff8a80;border:1px solid #6b1e19;border-radius:12px;padding:12px 16px;margin-top:14px}
+.hint{color:var(--muted);font-size:14px}
+
+/* loading */
+.loading{text-align:center;padding:40px 24px}
+.loading .big{font-size:64px;display:inline-block;animation:shake .5s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-6deg)}75%{transform:translate(3px,-1px) rotate(6deg)}}
+.loading .step{margin-top:10px;font-weight:800;color:var(--yellow);font-size:19px}
+
+/* bomb device */
+.device{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid #444a55;border-radius:22px;padding:26px 24px 24px;box-shadow:0 16px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.device::before,.device::after{content:"";position:absolute;top:12px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8a909b,#3b3f47);box-shadow:0 0 0 2px #1b1d22}
+.device::before{left:12px}.device::after{right:12px}
+.bname{text-align:center}
+.bname h2{margin:0;font-size:26px;letter-spacing:1px}
+.bname .meta{color:var(--muted);font-size:15px;margin-top:2px}
+.bname .stars{color:var(--yellow);letter-spacing:2px}
+
+.wires{display:flex;justify-content:center;gap:16px;margin:20px 0 6px;min-height:96px;flex-wrap:wrap}
+.wire{position:relative;width:14px;height:88px;flex:0 0 auto}
+.wire.sub{width:9px}
+.wire i{position:absolute;left:0;right:0;height:50%;border-radius:7px;background:var(--c);transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .35s;box-shadow:inset -3px 0 0 rgba(0,0,0,.25)}
+.wire i:first-child{top:0}.wire i:last-child{bottom:0}
+.wire::before,.wire::after{content:"";position:absolute;left:50%;width:22px;height:8px;margin-left:-11px;background:#8a909b;border-radius:3px;z-index:1}
+.wire::before{top:-4px}.wire::after{bottom:-4px}
+.wire.cut i:first-child{transform:translate(-4px,-8px) rotate(-14deg)}
+.wire.cut i:last-child{transform:translate(4px,8px) rotate(12deg)}
+.wire.cut i{opacity:.4}
+.wire{transition:transform .3s}
+.wire.current{transform:scale(1.18)}
+.wire.current i{animation:glow 1s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 14px 3px var(--c)}}
+.progress{text-align:center;color:var(--muted);font-size:15px;font-weight:700}
+
+.led{position:relative;margin:14px auto 18px;width:max-content;max-width:100%;background:#0b0303;border:3px solid #3a3f49;border-radius:14px;padding:6px 22px;box-shadow:inset 0 0 22px rgba(255,0,0,.12)}
+.led span{font-family:"DSEG7 Classic","Consolas","Courier New",monospace;font-weight:700;font-size:96px;line-height:1.1;letter-spacing:6px;font-variant-numeric:tabular-nums}
+.led .ghost{position:absolute;left:22px;top:6px;color:rgba(255,59,48,.08)}
+.led .num{position:relative;color:var(--red);text-shadow:0 0 10px rgba(255,59,48,.9),0 0 26px rgba(255,59,48,.55)}
+.led.urgent .num{animation:blink .5s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+.led.paused .num{opacity:.45;text-shadow:none}
+
+.action{text-align:center;font-size:24px;font-weight:800;line-height:1.55;min-height:3.1em;margin:0 6px 20px}
+.action small{display:block;font-size:14px;color:var(--yellow);font-weight:700;margin-bottom:4px}
+.controls{display:flex;flex-direction:column;align-items:center;gap:12px}
+.controls .row{justify-content:center}
+
+/* toast & overlay inside device */
+.toast{position:absolute;inset:0;display:grid;place-items:center;background:rgba(18,20,24,.88);opacity:0;pointer-events:none;transition:opacity .25s;text-align:center;padding:24px}
+.toast.show{opacity:1;pointer-events:auto}
+.toast .snip{font-size:46px;font-weight:900;color:var(--yellow);transform:scale(.6);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.toast.show .snip{transform:scale(1)}
+.toast .line{font-size:22px;font-weight:700;margin-top:8px;max-width:520px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(18,20,24,.94);text-align:center;padding:24px}
+.overlay .boom{font-size:72px;line-height:1;animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+.overlay h3{margin:10px 0 2px;font-size:24px}
+.overlay p{margin:0 0 18px;color:var(--muted);font-size:18px}
+
+/* certificate */
+.cert{position:relative;background:linear-gradient(135deg,#fffaf0,#f6ead0);color:#3a2a0a;border-radius:16px;padding:40px 34px 34px;text-align:center;border:10px double #c99a00;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.cert .medal{font-size:56px;line-height:1}
+.cert h2{margin:6px 0 2px;font-size:32px;letter-spacing:8px}
+.cert .en{font-size:13px;letter-spacing:4px;color:#8a6a1a}
+.cert p{font-size:19px;margin:14px 0}
+.cert .who{display:inline-block;min-width:8em;border-bottom:2px solid #8a6a1a;padding:0 8px;font-weight:800;outline:none}
+.cert .who:empty::before{content:"（點這裡寫你的名字）";color:#b49a5c;font-weight:400}
+.cert .bn{font-weight:900;font-size:22px}
+.cert .title{display:inline-block;margin-top:4px;background:#3a2a0a;color:#ffd23f;border-radius:10px;padding:6px 18px;font-size:22px;font-weight:900}
+.cert .date{font-size:15px;color:#8a6a1a;margin-top:18px}
+.stamp{position:absolute;right:26px;bottom:22px;width:92px;height:92px;border:4px solid #c62828;border-radius:50%;color:#c62828;display:grid;place-items:center;font-weight:900;font-size:17px;line-height:1.15;transform:rotate(-16deg);opacity:.85}
+.after{margin-top:22px}
+
+footer{color:var(--muted);font-size:13px;text-align:center;padding:16px 0 40px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media(max-width:600px){
+  h1{font-size:29px}.card,.device{padding:20px 16px}
+  .led span{font-size:68px}.led .ghost{left:22px}
+  .action{font-size:20px}.btn-cut{font-size:20px;padding:14px 28px}
+  .seg{flex-wrap:nowrap}.seg button{padding:7px 8px;font-size:15px}
+  .wires{gap:12px}.cert{padding:32px 18px 30px}.cert h2{font-size:26px;letter-spacing:4px}
+  .stamp{width:72px;height:72px;font-size:14px;right:14px;bottom:14px}
+}
+</style>
+</head>
+<body>
+<div class="hazard"></div>
+<button class="mute" id="mute" type="button" title="音效開關" aria-label="音效開關">🔊</button>
+<header>
+  <div class="wrap">
+    <div class="logo"><span class="bomb">💣</span><h1>拖延症拆彈器</h1></div>
+    <p class="tag">那件一直拖著的事，其實只是一顆小炸彈。<br>AI 幫你拆成一根根 2 分鐘就能剪斷的引線。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 輸入 -->
+  <section class="card" id="inputScreen">
+    <label class="q" for="task">你一直拖著沒做的事是？</label>
+    <textarea id="task" maxlength="200" placeholder="例如：寫期末報告、回那封 email、整理房間⋯⋯"></textarea>
+    <div class="row chips" id="examples"><span>試試看：</span></div>
+    <div class="row levels">
+      <span class="lab">荒謬程度</span>
+      <div class="seg" id="levels">
+        <button type="button" data-level="normal">🙂 正常一點</button>
+        <button type="button" data-level="absurd" class="on">🤪 荒謬</button>
+        <button type="button" data-level="crazy">🤯 完全瘋掉</button>
+      </div>
+    </div>
+    <div class="row center" style="margin-top:22px">
+      <button class="btn btn-main" id="go" type="button">💣 製造炸彈</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <!-- 等待 -->
+  <section class="card loading hidden" id="loading">
+    <div class="big">💣</div>
+    <div class="step" id="loadStep">正在組裝炸彈⋯</div>
+    <div class="hint">大約 5–15 秒</div>
+  </section>
+
+  <!-- 拆彈 -->
+  <section class="hidden" id="bombScreen">
+    <div class="device">
+      <div class="bname">
+        <h2 id="bName"></h2>
+        <div class="meta"><span class="stars" id="bStars"></span>　<span id="bSub"></span></div>
+      </div>
+      <div class="wires" id="wires"></div>
+      <div class="progress" id="progress"></div>
+      <div class="led" id="led"><span class="ghost">88:88</span><span class="num" id="clock">00:00</span></div>
+      <div class="action" id="action"></div>
+      <div class="controls">
+        <button class="btn btn-cut" id="cut" type="button">✂️ 剪斷這條線</button>
+        <div class="row">
+          <button class="btn btn-ghost" id="stuck" type="button">😵 我卡住了</button>
+          <button class="btn btn-ghost" id="pause" type="button">⏸ 暫停</button>
+        </div>
+        <div class="err" id="bombErr"></div>
+      </div>
+
+      <div class="toast" id="toast"><div><div class="snip">✂️ 喀嚓！</div><div class="line" id="toastLine"></div></div></div>
+
+      <div class="overlay hidden" id="timeout">
+        <div>
+          <div class="boom">💥</div>
+          <h3>小炸彈爆了，不過只是彩帶。</h3>
+          <p>要再 2 分鐘嗎？</p>
+          <div class="row center">
+            <button class="btn btn-main" id="more" type="button">⏱ 再給我 2 分鐘</button>
+            <button class="btn btn-ghost" id="doneAnyway" type="button">✂️ 其實我做完了</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row center after"><button class="btn btn-ghost" id="giveup" type="button">↺ 換一顆炸彈</button></div>
+  </section>
+
+  <!-- 證書 -->
+  <section class="hidden" id="certScreen">
+    <div class="cert">
+      <div class="medal">🏅</div>
+      <h2>拆彈專家證書</h2>
+      <div class="en">CERTIFIED PROCRASTINATION DEFUSER</div>
+      <p>茲證明 <span class="who" id="who" contenteditable="true" spellcheck="false"></span></p>
+      <p>成功拆除<br><span class="bn" id="cBomb"></span></p>
+      <p id="cStats"></p>
+      <p>特頒封號<br><span class="title" id="cTitle"></span></p>
+      <div class="date" id="cDate"></div>
+      <div class="stamp">拆彈<br>認證</div>
+    </div>
+    <div class="row center after">
+      <button class="btn btn-main" id="again" type="button">💣 再拆一顆</button>
+    </div>
+    <p class="hint" style="text-align:center">截圖分享你的證書吧！</p>
+  </section>
+</main>
+
+<footer>每一步都是 AI 想的，覺得太蠢可以按「我卡住了」換個拆法。請勿輸入個資或機密內容。<br>由 Claude 驅動｜OPEN LAB AI Build Challenge 2026 參賽作品</footer>
+<canvas id="fx"></canvas>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const DEMO = new URLSearchParams(location.search).has("demo"); // ?demo：不呼叫 API，用內建範例（本機測試、現場備案）
+const EXAMPLES = ["寫期末報告", "回那封拖了一週的 email", "整理房間", "去運動", "打電話給牙醫預約", "洗堆了三天的碗"];
+const LOAD_STEPS = ["正在組裝炸彈⋯", "接上引線⋯", "調整荒謬程度⋯", "幫引線上色⋯", "校正倒數計時器⋯"];
+const COLORS = ["#e53935", "#fdd835", "#1e88e5", "#43a047", "#fb8c00", "#8e24aa", "#eceff1", "#00acc1", "#d81b60"];
+const SAMPLE = {
+  bomb_name: "期末報告型定時炸彈", danger: 4, subtitle: "已悶燒 12 天", title: "游標的好朋友・一級報告拆彈專家",
+  steps: [
+    { action: "打開筆電，對它點頭致意，說「今天辛苦你了」。", seconds: 30, done_line: "它沒有回應，但它記住了你的禮貌。" },
+    { action: "開一個空白 Word 檔，盯著游標閃 10 下，數出來。", seconds: 45, done_line: "恭喜，你和游標建立了友誼。" },
+    { action: "打出報告標題，用頒獎典禮的語氣大聲念一遍。", seconds: 60, done_line: "台下掌聲雷動（想像的）。" },
+    { action: "在標題下面打「我覺得」三個字，就這樣。", seconds: 30, done_line: "偉大的報告都是從「我覺得」開始的（不保證）。" },
+    { action: "把「我覺得」後面補完一句話，爛到老師會笑也沒關係。", seconds: 120, done_line: "第一句最難，你剛剛做到了。" },
+    { action: "再寫兩句，假裝你在跟阿嬤解釋這份報告在講什麼。", seconds: 120, done_line: "阿嬤聽懂了，你也懂了。" },
+    { action: "按 Ctrl+S，存檔時喊「封印！」", seconds: 20, done_line: "封印完成。報告裡已經有東西了，這是事實。" },
+  ],
+};
+const SAMPLE_SPLIT = [
+  { action: "把手放在鍵盤上，像鋼琴家準備開演奏會。", seconds: 15, done_line: "觀眾屏息以待。" },
+  { action: "打出你腦中第一個冒出來的詞，錯字不管。", seconds: 30, done_line: "有字了！" },
+  { action: "用那個詞造一句話，造得多爛都可以。", seconds: 60, done_line: "這一步被你拆掉了。" },
+];
+
+let level = "absurd", task = "";
+let bomb = null, steps = [], idx = 0, startedAt = 0;
+let endAt = 0, remaining = 0, running = false, lastSec = -1, loop = null;
+let busy = false; // 剪線動畫或 AI 呼叫進行中
+let gen = 0; // 每換一顆炸彈就 +1，讓還在等待中的動畫或 AI 回應作廢
+
+// ---------- 音效（Web Audio，不需要音檔） ----------
+let actx = null, muted = localStorage.getItem("defuser-muted") === "1";
+function audio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, { type = "square", vol = 0.05, at = 0, to = null } = {}) {
+  if (muted) return; const a = audio(); if (!a) return;
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, { vol = 0.3, freq = 2000, at = 0 } = {}) {
+  if (muted) return; const a = audio(); if (!a) return;
+  const t = a.currentTime + at, len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
+  src.connect(f).connect(g).connect(a.destination); src.start(t);
+}
+const SFX = {
+  tick: () => tone(1500, 0.03, { vol: 0.025 }),
+  beep: () => tone(1050, 0.13, { vol: 0.06 }),
+  cut: () => { noise(0.07, { vol: 0.35, freq: 4000 }); tone(700, 0.18, { type: "triangle", vol: 0.09, to: 140, at: 0.02 }); },
+  pop: () => { noise(0.45, { vol: 0.45, freq: 900 }); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0.12, { type: "sine", vol: 0.05, at: 0.12 + i * 0.07 })); },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.5 : 0.16, { type: "triangle", vol: 0.08, at: i * 0.13 })),
+  start: () => { tone(440, 0.08, { vol: 0.05 }); tone(880, 0.12, { vol: 0.05, at: 0.09 }); },
+};
+function renderMute() { $("#mute").textContent = muted ? "🔇" : "🔊"; }
+$("#mute").onclick = () => { muted = !muted; localStorage.setItem("defuser-muted", muted ? "1" : "0"); renderMute(); if (!muted) audio(); };
+renderMute();
+
+// ---------- 彩帶 ----------
+const fx = $("#fx"), ctx = fx.getContext("2d");
+let parts = [], fxOn = false;
+function sizeFx() { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; }
+addEventListener("resize", sizeFx); sizeFx();
+function confetti(n = 140, x = innerWidth / 2, y = innerHeight / 2) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, c: COLORS[i % COLORS.length], life: 120 + Math.random() * 60 });
+  }
+  if (!fxOn) { fxOn = true; requestAnimationFrame(drawFx); }
+}
+function drawFx() {
+  const k = devicePixelRatio; ctx.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter((p) => p.life > 0 && p.y < innerHeight + 40);
+  for (const p of parts) {
+    p.vy += 0.25; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+    ctx.save(); ctx.translate(p.x * k, p.y * k); ctx.rotate(p.r); ctx.fillStyle = p.c;
+    ctx.globalAlpha = Math.min(1, p.life / 40); ctx.fillRect(-p.w * k / 2, -p.h * k / 2, p.w * k, p.h * k); ctx.restore();
+  }
+  if (parts.length) requestAnimationFrame(drawFx); else { fxOn = false; ctx.clearRect(0, 0, fx.width, fx.height); }
+}
+function burstAt(el, n) { const r = el.getBoundingClientRect(); confetti(n, r.left + r.width / 2, r.top + r.height / 2); }
+
+// ---------- 輸入畫面 ----------
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = ex;
+  b.onclick = () => { $("#task").value = ex; $("#task").focus(); };
+  $("#examples").appendChild(b);
+}
+document.querySelectorAll("#levels button").forEach((b) => b.onclick = () => {
+  level = b.dataset.level;
+  document.querySelectorAll("#levels button").forEach((x) => x.classList.toggle("on", x === b));
+});
+function show(id) {
+  for (const s of ["inputScreen", "loading", "bombScreen", "certScreen"]) $("#" + s).classList.toggle("hidden", s !== id);
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+function showError(el, msg) { el.textContent = msg; el.style.display = msg ? "block" : "none"; }
+
+async function api(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let data;
+  try { data = await res.json(); } catch { throw new Error("伺服器沒有回應，請再試一次。"); }
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function makeBomb() {
+  task = $("#task").value.trim();
+  if (!task) { showError($("#err"), "先告訴我你在拖什麼事吧！"); $("#task").focus(); return; }
+  audio(); // 在使用者點擊時啟用音效
+  showError($("#err"), ""); $("#go").disabled = true; show("loading");
+  let i = 0; $("#loadStep").textContent = LOAD_STEPS[0];
+  const t = setInterval(() => { i = Math.min(i + 1, LOAD_STEPS.length - 1); $("#loadStep").textContent = LOAD_STEPS[i]; }, 2200);
+  try {
+    const data = DEMO ? (await wait(1200), { bomb: JSON.parse(JSON.stringify(SAMPLE)) }) : await api("/api/defuse", { task, level });
+    startBomb(data.bomb);
+  } catch (e) {
+    show("inputScreen"); showError($("#err"), e.message || "發生錯誤，請稍後再試。");
+  } finally {
+    clearInterval(t); $("#go").disabled = false;
+  }
+}
+$("#go").onclick = makeBomb;
+$("#task").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); makeBomb(); } });
+
+// ---------- 拆彈畫面 ----------
+function startBomb(b) {
+  gen++; busy = false;
+  bomb = b; steps = b.steps.map((s, n) => ({ ...s, color: COLORS[n % COLORS.length], sub: false }));
+  idx = 0; startedAt = Date.now();
+  $("#bName").textContent = "💣 " + b.bomb_name;
+  $("#bStars").textContent = "★".repeat(b.danger) + "☆".repeat(5 - b.danger);
+  $("#bSub").textContent = b.subtitle;
+  $("#timeout").classList.add("hidden"); $("#toast").classList.remove("show");
+  showError($("#bombErr"), "");
+  show("bombScreen"); SFX.start(); startStep();
+}
+
+function renderWires() {
+  $("#wires").innerHTML = steps.map((s, n) =>
+    `<div class="wire${s.sub ? " sub" : ""}${n < idx ? " cut" : ""}${n === idx ? " current" : ""}" style="--c:${s.color}"><i></i><i></i></div>`).join("");
+  $("#progress").textContent = `引線 ${Math.min(idx + 1, steps.length)} / ${steps.length}`;
+}
+
+function startStep() {
+  const s = steps[idx];
+  renderWires();
+  $("#action").innerHTML = (s.sub ? "<small>😵 拆得更小的步驟</small>" : "") + escapeHtml(s.action);
+  setButtons(true);
+  remaining = s.seconds * 1000; resume();
+}
+
+function fmt(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+function drawClock(ms) {
+  $("#clock").textContent = fmt(ms);
+  $("#led").classList.toggle("urgent", running && ms <= 10000);
+  $("#led").classList.toggle("paused", !running);
+}
+function resume() {
+  running = true; endAt = Date.now() + remaining; lastSec = Math.ceil(remaining / 1000);
+  $("#pause").textContent = "⏸ 暫停";
+  clearInterval(loop); loop = setInterval(tick, 100); drawClock(remaining);
+}
+function pause() {
+  if (!running) return;
+  remaining = Math.max(0, endAt - Date.now()); running = false; clearInterval(loop);
+  $("#pause").textContent = "▶ 繼續"; drawClock(remaining);
+}
+function tick() {
+  const ms = endAt - Date.now(), sec = Math.ceil(ms / 1000);
+  drawClock(ms);
+  if (sec !== lastSec && sec > 0) { lastSec = sec; sec <= 10 ? SFX.beep() : SFX.tick(); }
+  if (ms <= 0) boom();
+}
+function boom() {
+  running = false; clearInterval(loop); remaining = 0; drawClock(0);
+  SFX.pop(); confetti(160);
+  $("#timeout").classList.remove("hidden");
+}
+function setButtons(on) { for (const id of ["#cut", "#stuck", "#pause"]) $(id).disabled = !on; }
+
+async function cut() {
+  if (busy || idx >= steps.length) return;
+  const g = gen;
+  busy = true; running = false; clearInterval(loop); setButtons(false);
+  $("#timeout").classList.add("hidden");
+  const s = steps[idx];
+  SFX.cut(); idx++; renderWires();
+  const w = $("#wires").children[idx - 1]; if (w) burstAt(w, 24);
+  $("#toastLine").textContent = s.done_line || "這根引線被你剪斷了！";
+  $("#toast").classList.add("show");
+  await wait(1900);
+  if (g !== gen) return;
+  $("#toast").classList.remove("show");
+  busy = false;
+  if (idx >= steps.length) finish(); else startStep();
+}
+
+async function stuck() {
+  if (busy || idx >= steps.length) return;
+  const g = gen;
+  busy = true; pause(); setButtons(false); showError($("#bombErr"), "");
+  const btn = $("#stuck"); btn.textContent = "🤔 AI 正在拆得更小⋯";
+  try {
+    const data = DEMO ? (await wait(1000), { steps: SAMPLE_SPLIT }) : await api("/api/split", { task, level, step: steps[idx].action });
+    if (g !== gen) return;
+    const color = steps[idx].color;
+    steps.splice(idx, 1, ...data.steps.map((x) => ({ ...x, color, sub: true })));
+    SFX.start(); busy = false; startStep();
+  } catch (e) {
+    if (g !== gen) return;
+    busy = false; setButtons(true); showError($("#bombErr"), e.message || "AI 拆不動，請再按一次。");
+  } finally {
+    btn.textContent = "😵 我卡住了";
+  }
+}
+
+$("#cut").onclick = cut;
+$("#doneAnyway").onclick = cut;
+$("#stuck").onclick = stuck;
+$("#pause").onclick = () => (running ? pause() : resume());
+$("#more").onclick = () => { $("#timeout").classList.add("hidden"); remaining = 120000; SFX.start(); resume(); };
+$("#giveup").onclick = () => { gen++; running = false; clearInterval(loop); busy = false; $("#toast").classList.remove("show"); show("inputScreen"); $("#task").focus(); };
+document.addEventListener("keydown", (e) => {
+  if ($("#bombScreen").classList.contains("hidden") || e.target.isContentEditable || ["TEXTAREA", "BUTTON", "INPUT"].includes(e.target.tagName)) return;
+  if (!$("#timeout").classList.contains("hidden")) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cut(); }
+});
+
+// ---------- 證書 ----------
+function finish() {
+  const t = Math.round((Date.now() - startedAt) / 1000);
+  const d = new Date();
+  $("#cBomb").textContent = "「" + bomb.bomb_name + "」";
+  $("#cStats").textContent = `剪斷 ${steps.length} 根引線，共用時 ${Math.floor(t / 60)} 分 ${t % 60} 秒`;
+  $("#cTitle").textContent = bomb.title;
+  $("#cDate").textContent = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  show("certScreen"); SFX.win();
+  setTimeout(() => confetti(220, innerWidth / 2, innerHeight / 3), 150);
+  setTimeout(() => confetti(120, innerWidth * 0.2, innerHeight / 2), 600);
+  setTimeout(() => confetti(120, innerWidth * 0.8, innerHeight / 2), 900);
+}
+$("#again").onclick = () => { $("#task").value = ""; show("inputScreen"); $("#task").focus(); };
+
+function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+</script>
+</body>
+</html>
